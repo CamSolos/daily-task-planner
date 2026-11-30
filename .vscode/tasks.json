@@ -1,0 +1,9 @@
+{
+  "task": "shell",
+  "label": "Configure and Build",
+  "type": "process",
+  "command": "cmake",
+  "args": ["-S", "${workspaceFolder}", "-B", "${workspaceFolder}/build", "-DCMAKE_BUILD_TYPE=Debug"],
+  "group": { "kind": "build", "isDefault": true },
+  "problemMatcher": []
+}
