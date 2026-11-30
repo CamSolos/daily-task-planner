@@ -21,6 +21,8 @@ add_executable(daily-task-planner
 target_include_directories(daily-task-planner PRIVATE src)
 target_link_libraries(daily-task-planner PRIVATE Qt6::Widgets)
 
-set_target_properties(daily-task-planner PROPERTIES
-    WIN32_EXECUTABLE ON
-)
+if(WIN32)
+    set_target_properties(daily-task-planner PROPERTIES
+        WIN32_EXECUTABLE ON
+    )
+endif()

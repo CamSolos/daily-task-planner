@@ -2,15 +2,25 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Debug Daily Task Planner",
+      "name": "Build and Debug Daily Task Planner",
       "type": "cppdbg",
       "request": "launch",
+      "preLaunchTask": "Build",
       "program": "${workspaceFolder}/build/daily-task-planner",
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
-      "environment": [],
       "externalConsole": false,
       "MIMode": "lldb"
+    },
+    {
+      "name": "Build and Debug Daily Task Planner (Windows)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "preLaunchTask": "Build",
+      "program": "${workspaceFolder}/build/Debug/daily-task-planner.exe",
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "externalConsole": false
     }
   ]
 }

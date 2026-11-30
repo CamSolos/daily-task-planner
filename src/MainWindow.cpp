@@ -5,6 +5,7 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QHeaderView>
+#include <QHBoxLayout>
 #include <QMessageBox>
 #include <QVBoxLayout>
 
@@ -118,10 +119,13 @@ void MainWindow::addTask() {
 
 void MainWindow::editSelectedTask() {
     const int row = table_->currentRow();
-    if (row < 0) return;
+    if (row < 0) {
+        QMessageBox::information(this, "No task selected", "Select a task to edit.");
+        return;
+    }
 
     const auto index = table_->item(row, 0)->data(Qt::UserRole).toULongLong();
-    Task& task = store_.tasks().at(index);
+    Task& task = store_.tasks().at(static_cast<std::size_t>(index));
 
     QDialog dialog(this);
     dialog.setWindowTitle("Edit Task");
@@ -150,7 +154,12 @@ void MainWindow::editSelectedTask() {
     connect(&buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
 
     if (dialog.exec() == QDialog::Accepted) {
-        task.setTitle(titleEdit.text().trimmed());
+        const QString newTitle = titleEdit.text().trimmed();
+        if (newTitle.isEmpty()) {
+            QMessageBox::warning(this, "Missing title", "The task title cannot be empty.");
+            return;
+        }
+        task.setTitle(newTitle);
         task.setCategory(categoryEdit.currentText());
         task.setPriority(static_cast<Task::Priority>(priorityEdit.currentIndex()));
         task.setDueDate(dueEdit.date());
@@ -160,21 +169,27 @@ void MainWindow::editSelectedTask() {
 
 void MainWindow::deleteSelectedTask() {
     const int row = table_->currentRow();
-    if (row < 0) return;
+    if (row < 0) {
+        QMessageBox::information(this, "No task selected", "Select a task to delete.");
+        return;
+    }
 
     const auto index = table_->item(row, 0)->data(Qt::UserRole).toULongLong();
     if (QMessageBox::question(this, "Delete Task", "Delete this task?") == QMessageBox::Yes) {
-        store_.removeAt(index);
+        store_.removeAt(static_cast<std::size_t>(index));
         saveAndRefresh();
     }
 }
 
 void MainWindow::toggleSelectedTask() {
     const int row = table_->currentRow();
-    if (row < 0) return;
+    if (row < 0) {
+        QMessageBox::information(this, "No task selected", "Select a task to complete.");
+        return;
+    }
 
     const auto index = table_->item(row, 0)->data(Qt::UserRole).toULongLong();
-    Task& task = store_.tasks().at(index);
+    Task& task = store_.tasks().at(static_cast<std::size_t>(index));
     task.setCompleted(!task.completed());
     saveAndRefresh();
 }
