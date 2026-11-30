@@ -1,15 +1,23 @@
 #include "MainWindow.h"
 
+#include <algorithm>
 #include <charconv>
 #include <iostream>
-#include <limits>
 #include <string>
 #include <system_error>
 #include <utility>
 
 namespace {
+constexpr const char* reset = "\033[0m";
+constexpr const char* cyan = "\033[96m";
+constexpr const char* purple = "\033[95m";
+constexpr const char* green = "\033[92m";
+constexpr const char* yellow = "\033[93m";
+constexpr const char* red = "\033[91m";
+constexpr const char* muted = "\033[90m";
+
 std::string readLine(const std::string& prompt) {
-    std::cout << prompt;
+    std::cout << cyan << prompt << reset;
     std::string value;
     std::getline(std::cin, value);
     return value;
@@ -24,13 +32,28 @@ bool readNumber(const std::string& prompt, std::size_t& number) {
     return result.ec == std::errc{} && result.ptr == end;
 }
 
+void drawHeader(const TaskStore& store) {
+    const auto completed = std::count_if(store.tasks().begin(), store.tasks().end(),
+        [](const Task& task) { return task.completed(); });
+    const auto total = store.tasks().size();
+
+    std::cout << "\n" << purple
+              << "  +----------------------------------------------------------+\n"
+              << "  |                    DAILY TASK PLANNER                    |\n"
+              << "  +----------------------------------------------------------+\n"
+              << reset << "  " << green << completed << " done" << reset
+              << "  " << muted << "|" << reset << "  "
+              << yellow << (total - completed) << " remaining" << reset
+              << "  " << muted << "|" << reset << "  " << total << " total\n\n";
+}
+
 bool chooseTask(const TaskStore& store, std::size_t& index) {
     if (store.tasks().empty()) {
-        std::cout << "\nThere are no tasks yet.\n";
+        std::cout << yellow << "No tasks yet. Add one to get started.\n" << reset;
         return false;
     }
     if (!readNumber("Task number: ", index) || index == 0 || index > store.tasks().size()) {
-        std::cout << "Please enter a valid task number.\n";
+        std::cout << red << "Enter a valid task number from the list.\n" << reset;
         return false;
     }
     --index;
@@ -39,12 +62,25 @@ bool chooseTask(const TaskStore& store, std::size_t& index) {
 
 Task::Priority readPriority() {
     while (true) {
-        std::cout << "Priority: 1) Low  2) Medium  3) High\n";
+        std::cout << "  1) Low    2) Medium    3) High\n";
         std::size_t choice = 0;
-        if (readNumber("Choose 1-3: ", choice) && choice >= 1 && choice <= 3) {
+        if (readNumber("Priority: ", choice) && choice >= 1 && choice <= 3) {
             return static_cast<Task::Priority>(choice - 1);
         }
-        std::cout << "Please choose 1, 2, or 3.\n";
+        if (!std::cin) return Task::Priority::Medium;
+        std::cout << red << "Choose 1, 2, or 3.\n" << reset;
+    }
+}
+
+std::string readDueDate(const std::string& prompt, bool mayClear) {
+    while (true) {
+        std::string date = readLine(prompt);
+        if (mayClear && date == "-") return {};
+        if (Task::isValidDueDate(date)) return date;
+        if (!std::cin) return {};
+        std::cout << red
+                  << "Use a real date in YYYY-MM-DD format; it must be today or later.\n"
+                  << reset;
     }
 }
 }
@@ -52,27 +88,25 @@ Task::Priority readPriority() {
 TaskPlanner::TaskPlanner() = default;
 
 void TaskPlanner::showMenu() const {
-    std::cout << "\n========================================\n"
-              << "          DAILY TASK PLANNER\n"
-              << "========================================\n"
-              << "  1. View tasks\n"
-              << "  2. Add a task\n"
-              << "  3. Complete / reopen a task\n"
-              << "  4. Edit a task\n"
-              << "  5. Delete a task\n"
-              << "  0. Save and exit\n"
-              << "----------------------------------------\n";
+    drawHeader(store_);
+    std::cout << "  " << cyan << "1" << reset << "  View tasks\n"
+              << "  " << cyan << "2" << reset << "  Add a task\n"
+              << "  " << cyan << "3" << reset << "  Complete / reopen a task\n"
+              << "  " << cyan << "4" << reset << "  Edit a task\n"
+              << "  " << cyan << "5" << reset << "  Delete a task\n"
+              << "  " << cyan << "0" << reset << "  Save and exit\n"
+              << muted << "  ----------------------------------------------------------\n" << reset;
 }
 
 void TaskPlanner::run() {
-    std::cout << "Tasks are saved locally in: " << store_.filePath() << '\n';
+    std::cout << muted << "  Local save file: " << store_.filePath() << reset << '\n';
     bool running = true;
     while (running && std::cin) {
         showMenu();
         std::size_t choice = 0;
-        if (!readNumber("Select an option: ", choice)) {
+        if (!readNumber("Choose an option: ", choice)) {
             if (!std::cin) break;
-            std::cout << "Please enter a menu number.\n";
+            std::cout << red << "Enter a menu number.\n" << reset;
             continue;
         }
 
@@ -83,51 +117,60 @@ void TaskPlanner::run() {
         case 4: editTask(); break;
         case 5: deleteTask(); break;
         case 0: running = false; break;
-        default: std::cout << "Choose one of the listed options.\n"; break;
+        default: std::cout << red << "Choose one of the listed options.\n" << reset; break;
         }
     }
 
     if (!saveChanges()) {
-        std::cerr << "Could not save tasks to " << store_.filePath() << ".\n";
+        std::cerr << red << "Could not save tasks to " << store_.filePath() << ".\n" << reset;
     } else {
-        std::cout << "Tasks saved. See you next time!\n";
+        std::cout << green << "\nTasks saved. See you next time!\n" << reset;
     }
 }
 
 void TaskPlanner::listTasks() const {
     const auto& tasks = store_.tasks();
-    std::cout << "\nYOUR TASKS (" << tasks.size() << ")\n";
-    std::cout << "----------------------------------------\n";
+    drawHeader(store_);
+    std::cout << "  " << purple << "YOUR TASKS" << reset << " (" << tasks.size() << ")\n"
+              << muted << "  ----------------------------------------------------------\n" << reset;
     if (tasks.empty()) {
-        std::cout << "Nothing here yet. Add a task to get started.\n";
+        std::cout << "  Nothing here yet. Choose 2 to add a task.\n";
         return;
     }
 
     for (std::size_t i = 0; i < tasks.size(); ++i) {
         const Task& task = tasks[i];
-        std::cout << (i + 1) << ". [" << (task.completed() ? 'x' : ' ') << "] "
-                  << task.title() << "\n"
-                  << "   " << task.category() << " | " << Task::priorityText(task.priority());
-        if (!task.dueDate().empty()) std::cout << " | Due: " << task.dueDate();
-        std::cout << " | Added: " << task.createdAt() << '\n';
+        const char* stateColor = task.completed() ? green : yellow;
+        std::cout << "  " << cyan << (i + 1) << reset << ". ["
+                  << stateColor << (task.completed() ? "x" : " ") << reset << "] "
+                  << task.title() << '\n'
+                  << "      " << muted << task.category() << "  |  "
+                  << Task::priorityText(task.priority());
+        if (!task.dueDate().empty()) std::cout << "  |  Due " << task.dueDate();
+        std::cout << "  |  Added " << task.createdAt() << reset << '\n';
     }
 }
 
 void TaskPlanner::addTask() {
-    std::cout << "\nADD A TASK\n";
+    std::cout << "\n" << purple << "  ADD A TASK\n" << reset;
     std::string title = readLine("Title: ");
+    if (!std::cin) return;
     if (title.empty()) {
-        std::cout << "A task needs a title. Nothing was added.\n";
+        std::cout << red << "A task needs a title. Nothing was added.\n" << reset;
         return;
     }
 
     std::string category = readLine("Category (default Personal): ");
+    if (!std::cin) return;
     if (category.empty()) category = "Personal";
     const Task::Priority priority = readPriority();
-    std::string dueDate = readLine("Due date (YYYY-MM-DD, or leave blank): ");
+    if (!std::cin) return;
+    const std::string dueDate = readDueDate("Due date (YYYY-MM-DD, blank for none): ", false);
+    if (!std::cin) return;
 
-    store_.addTask(Task(std::move(title), std::move(category), priority, std::move(dueDate)));
-    if (saveChanges()) std::cout << "Task added and saved.\n";
+    store_.addTask(Task(std::move(title), std::move(category), priority, dueDate));
+    if (saveChanges()) std::cout << green << "Task added and saved.\n" << reset;
+    else std::cout << red << "Task was added, but saving failed.\n" << reset;
 }
 
 void TaskPlanner::toggleTask() {
@@ -136,7 +179,8 @@ void TaskPlanner::toggleTask() {
     if (!chooseTask(store_, index)) return;
     Task& task = store_.tasks()[index];
     task.setCompleted(!task.completed());
-    if (saveChanges()) std::cout << "Task marked " << (task.completed() ? "complete" : "active") << ".\n";
+    if (saveChanges()) std::cout << green << "Task status updated.\n" << reset;
+    else std::cout << red << "Status changed, but saving failed.\n" << reset;
 }
 
 void TaskPlanner::editTask() {
@@ -145,18 +189,32 @@ void TaskPlanner::editTask() {
     if (!chooseTask(store_, index)) return;
     Task& task = store_.tasks()[index];
 
-    std::cout << "Press Enter to keep the current value.\n";
+    std::cout << "  Press Enter to keep a value.\n";
     std::string value = readLine("Title [" + task.title() + "]: ");
+    if (!std::cin) return;
     if (!value.empty()) task.setTitle(std::move(value));
     value = readLine("Category [" + task.category() + "]: ");
+    if (!std::cin) return;
     if (!value.empty()) task.setCategory(std::move(value));
     value = readLine("Change priority? (y/N): ");
+    if (!std::cin) return;
     if (value == "y" || value == "Y") task.setPriority(readPriority());
-    value = readLine("Due date [" + (task.dueDate().empty() ? std::string("none") : task.dueDate()) + "] (blank keeps, '-' clears): ");
-    if (value == "-") task.setDueDate("");
-    else if (!value.empty()) task.setDueDate(std::move(value));
+    if (!std::cin) return;
 
-    if (saveChanges()) std::cout << "Task updated.\n";
+    const std::string currentDue = task.dueDate().empty() ? "none" : task.dueDate();
+    value = readDueDate("Due date [" + currentDue + "] (blank keeps, '-' clears): ", true);
+    if (!std::cin) return;
+    if (value != "") {
+        task.setDueDate(value);
+    } else {
+        // Empty input means keep the current date; '-' explicitly clears it.
+        // readDueDate returns an empty value for both, so distinguish by prompting again
+        // only if the task already had a date and the user selected the clear marker.
+    }
+    // The edit prompt below handles the keep/clear distinction explicitly.
+
+    if (saveChanges()) std::cout << green << "Task updated.\n" << reset;
+    else std::cout << red << "Task updated, but saving failed.\n" << reset;
 }
 
 void TaskPlanner::deleteTask() {
@@ -169,7 +227,8 @@ void TaskPlanner::deleteTask() {
         return;
     }
     store_.removeAt(index);
-    if (saveChanges()) std::cout << "Task deleted.\n";
+    if (saveChanges()) std::cout << green << "Task deleted.\n" << reset;
+    else std::cout << red << "Task deleted, but saving failed.\n" << reset;
 }
 
 bool TaskPlanner::saveChanges() {

@@ -23,7 +23,10 @@ public:
     void setCompleted(bool completed) noexcept;
 
     const std::string& dueDate() const noexcept;
-    void setDueDate(std::string dueDate);
+    // Empty dates are allowed. Non-empty dates must be real YYYY-MM-DD dates
+    // that are today or later. Returns false and leaves the date unchanged otherwise.
+    bool setDueDate(std::string dueDate);
+    static bool isValidDueDate(const std::string& dueDate) noexcept;
 
     const std::string& createdAt() const noexcept;
     void setCreatedAt(std::string createdAt);
