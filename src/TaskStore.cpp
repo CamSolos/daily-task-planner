@@ -1,77 +1,63 @@
 #include "TaskStore.h"
 
-#include <QDir>
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QStandardPaths>
+#include <fstream>
+#include <iomanip>
+#include <utility>
 
-namespace {
-QString dataFilePath() {
-    const QString dir = QStandardPaths::writableLocation(
-        QStandardPaths::AppDataLocation);
-    QDir().mkpath(dir);
-    return dir + "/tasks.json";
-}
+TaskStore::TaskStore(std::string filePath) : filePath_(std::move(filePath)) {
+    load();
 }
 
-TaskStore::TaskStore() { load(); }
+const std::vector<Task>& TaskStore::tasks() const noexcept { return tasks_; }
+std::vector<Task>& TaskStore::tasks() noexcept { return tasks_; }
 
-std::vector<Task>& TaskStore::tasks() { return tasks_; }
-const std::vector<Task>& TaskStore::tasks() const { return tasks_; }
+void TaskStore::addTask(Task task) { tasks_.push_back(std::move(task)); }
 
-void TaskStore::addTask(const Task& task) { tasks_.push_back(task); }
-void TaskStore::removeAt(std::size_t index) {
-    if (index < tasks_.size()) tasks_.erase(tasks_.begin() + index);
+bool TaskStore::removeAt(std::size_t index) {
+    if (index >= tasks_.size()) return false;
+    tasks_.erase(tasks_.begin() + static_cast<std::ptrdiff_t>(index));
+    return true;
 }
 
 bool TaskStore::load() {
-    QFile file(dataFilePath());
-    if (!file.open(QIODevice::ReadOnly)) return false;
+    std::ifstream input(filePath_);
+    if (!input) return false; // A missing file is a normal first-run condition.
 
-    const QJsonDocument document = QJsonDocument::fromJson(file.readAll());
-    if (!document.isArray()) return false;
+    std::vector<Task> loaded;
+    int completed = 0;
+    int priority = 1;
+    std::string title;
+    std::string category;
+    std::string dueDate;
+    std::string createdAt;
 
-    tasks_.clear();
-    for (const QJsonValue& value : document.array()) {
-        const QJsonObject object = value.toObject();
-        Task::Priority priority = static_cast<Task::Priority>(
-            object.value("priority").toInt(static_cast<int>(Task::Priority::Medium)));
-
-        std::optional<QDate> dueDate;
-        const QString due = object.value("dueDate").toString();
-        if (!due.isEmpty()) dueDate = QDate::fromString(due, Qt::ISODate);
-
-        Task task(object.value("title").toString(),
-                  object.value("category").toString("Personal"),
-                  priority, dueDate);
-        task.setCompleted(object.value("completed").toBool());
-
-        const QDateTime created = QDateTime::fromString(
-            object.value("createdAt").toString(), Qt::ISODate);
-        if (created.isValid()) task.setCreatedAt(created);
-        tasks_.push_back(task);
+    while (input >> completed >> priority >> std::quoted(title)
+                 >> std::quoted(category) >> std::quoted(dueDate)
+                 >> std::quoted(createdAt)) {
+        if (priority < 0 || priority > 2) continue;
+        Task task(title, category, static_cast<Task::Priority>(priority), dueDate);
+        task.setCompleted(completed != 0);
+        task.setCreatedAt(createdAt);
+        loaded.push_back(std::move(task));
     }
-    return true;
+
+    tasks_ = std::move(loaded);
+    return !input.bad();
 }
 
 bool TaskStore::save() const {
-    QJsonArray array;
-    for (const Task& task : tasks_) {
-        QJsonObject object;
-        object["title"] = task.title();
-        object["category"] = task.category();
-        object["priority"] = static_cast<int>(task.priority());
-        object["completed"] = task.completed();
-        object["dueDate"] = task.dueDate()
-            ? task.dueDate()->toString(Qt::ISODate) : QString();
-        object["createdAt"] = task.createdAt().toString(Qt::ISODate);
-        array.append(object);
-    }
+    std::ofstream output(filePath_, std::ios::trunc);
+    if (!output) return false;
 
-    QFile file(dataFilePath());
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
-    file.write(QJsonDocument(array).toJson(QJsonDocument::Indented));
-    return true;
+    for (const Task& task : tasks_) {
+        output << (task.completed() ? 1 : 0) << ' '
+               << static_cast<int>(task.priority()) << ' '
+               << std::quoted(task.title()) << ' '
+               << std::quoted(task.category()) << ' '
+               << std::quoted(task.dueDate()) << ' '
+               << std::quoted(task.createdAt()) << '\n';
+    }
+    return output.good();
 }
+
+const std::string& TaskStore::filePath() const noexcept { return filePath_; }

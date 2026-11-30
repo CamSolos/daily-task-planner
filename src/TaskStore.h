@@ -2,21 +2,24 @@
 
 #include "Task.h"
 
+#include <cstddef>
+#include <string>
 #include <vector>
 
 class TaskStore {
 public:
-    TaskStore();
+    explicit TaskStore(std::string filePath = "tasks.txt");
 
-    std::vector<Task>& tasks();
-    const std::vector<Task>& tasks() const;
+    const std::vector<Task>& tasks() const noexcept;
+    std::vector<Task>& tasks() noexcept;
 
-    void addTask(const Task& task);
-    void removeAt(std::size_t index);
+    void addTask(Task task);
+    bool removeAt(std::size_t index);
+    bool load();
     bool save() const;
+    const std::string& filePath() const noexcept;
 
 private:
+    std::string filePath_;
     std::vector<Task> tasks_;
-
-    bool load();
 };

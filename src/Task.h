@@ -1,44 +1,40 @@
 #pragma once
 
-#include <QDate>
-#include <QDateTime>
-#include <QString>
-
-#include <optional>
+#include <string>
 
 class Task {
 public:
-    enum class Priority { Low, Medium, High };
+    enum class Priority { Low = 0, Medium = 1, High = 2 };
 
     Task() = default;
-    Task(QString title, QString category, Priority priority,
-         std::optional<QDate> dueDate);
+    Task(std::string title, std::string category, Priority priority,
+         std::string dueDate = {});
 
-    const QString& title() const;
-    void setTitle(const QString& title);
+    const std::string& title() const noexcept;
+    void setTitle(std::string title);
 
-    const QString& category() const;
-    void setCategory(const QString& category);
+    const std::string& category() const noexcept;
+    void setCategory(std::string category);
 
-    Priority priority() const;
-    void setPriority(Priority priority);
+    Priority priority() const noexcept;
+    void setPriority(Priority priority) noexcept;
 
-    bool completed() const;
-    void setCompleted(bool completed);
+    bool completed() const noexcept;
+    void setCompleted(bool completed) noexcept;
 
-    std::optional<QDate> dueDate() const;
-    void setDueDate(std::optional<QDate> dueDate);
+    const std::string& dueDate() const noexcept;
+    void setDueDate(std::string dueDate);
 
-    QDateTime createdAt() const;
-    void setCreatedAt(const QDateTime& createdAt);
+    const std::string& createdAt() const noexcept;
+    void setCreatedAt(std::string createdAt);
 
-    static QString priorityText(Priority priority);
+    static const char* priorityText(Priority priority) noexcept;
 
 private:
-    QString title_;
-    QString category_ = "Personal";
+    std::string title_;
+    std::string category_ = "Personal";
     Priority priority_ = Priority::Medium;
     bool completed_ = false;
-    std::optional<QDate> dueDate_;
-    QDateTime createdAt_ = QDateTime::currentDateTime();
+    std::string dueDate_;
+    std::string createdAt_;
 };

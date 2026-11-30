@@ -3,3 +3,6 @@ build/
 *.user
 .DS_Store
 CMakeLists.txt.user
+daily-task-planner
+daily-task-planner.exe
+tasks.txt

@@ -1,80 +1,47 @@
 # Daily Task Planner
 
-A polished personal to-do desktop application built with C++17 and Qt 6.
+A small terminal-based to-do list written in standard C++17. It uses only the C++ standard library: no Qt, third-party packages, network access, or runtime downloads.
 
-## Features
+## What it can do
 
-- Add, edit, complete, and delete tasks
-- Categorize tasks and assign priority levels
-- Set due dates
-- Filter by All, Active, Completed, Today, or category
-- Sort by title, priority, due date, or creation date
-- Persistent JSON-style storage using Qt JSON classes
-- Modern, responsive Qt Widgets interface
-- VS Code build and launch configuration
+- Add, list, edit, complete/reopen, and delete tasks
+- Record a category, priority, optional due date, and creation time
+- Save tasks locally in `tasks.txt` in the current working directory
+- Build and debug from VS Code with **F5**
 
-## Prerequisites
+## Requirements
 
-1. C++17 compiler
-2. CMake 3.16+
-3. Qt 6 (Widgets module)
-4. VS Code
+The project has no third-party library dependencies. You do need a C++17 compiler and a matching debugger installed and available to VS Code (for example, GCC + GDB, LLVM Clang + LLDB, or Microsoft C++ Build Tools). VS Code itself does not include a compiler or debugger.
 
-### Windows
+## Run in VS Code
 
-Install Qt through the Qt Installer and add Qt's bin directory to `PATH`. For example:
+1. Open this repository folder in VS Code.
+2. Install the Microsoft **C/C++** extension if VS Code prompts you.
+3. Make sure a compiler/debugger pair is installed and available in your terminal:
+   - Linux: `g++` and `gdb`
+   - macOS: `clang++` and `lldb`
+   - Windows with MinGW: `g++` and `gdb`
+   - Windows with Visual Studio Build Tools: use the MSVC debug configuration and run VS Code from a Developer Command Prompt.
+4. Press **F5** and choose the matching debug configuration the first time. The pre-launch task builds the app.
 
-```text
-C:\Qt\6.7.3\msvc2022_64\bin
+The GCC/Clang configuration builds `daily-task-planner` (or `.exe` on Windows). The MSVC configuration builds `daily-task-planner.exe`.
+
+## Run manually
+
+Linux/macOS or Windows with MinGW:
+
+```sh
+g++ -std=c++17 -g -Wall -Wextra -pedantic src/main.cpp src/MainWindow.cpp src/Task.cpp src/TaskStore.cpp -o daily-task-planner
+./daily-task-planner
 ```
 
-### macOS
+Windows with MinGW runs `daily-task-planner.exe` instead. For Visual C++ from a Developer Command Prompt:
 
-```bash
-brew install qt cmake
+```bat
+cl /nologo /std:c++17 /EHsc /Zi /Fe:daily-task-planner.exe src\main.cpp src\MainWindow.cpp src\Task.cpp src\TaskStore.cpp
+daily-task-planner.exe
 ```
 
-### Ubuntu / Debian
+## Project concepts
 
-```bash
-sudo apt update
-sudo apt install build-essential cmake qt6-base-dev
-```
-
-## Build and Run in VS Code
-
-1. Open this folder in VS Code.
-2. Install the **C/C++** and **CMake Tools** extensions.
-3. Select a CMake kit/compiler.
-4. Run **CMake: Configure**.
-5. Press `F5` to build and launch the app.
-
-Alternatively, run it from a terminal:
-
-```bash
-cmake -S . -B build
-cmake --build build
-./build/daily-task-planner
-```
-
-On Windows, the executable is normally under `build/Debug/daily-task-planner.exe`.
-
-## Course Project Structure
-
-The implementation demonstrates Programming 3003 concepts including:
-
-- Object-oriented design (`Task`, `TaskStore`, `MainWindow`)
-- C++ classes and encapsulation
-- STL containers and algorithms
-- C++17 syntax
-- File and JSON persistence
-- Qt signals and slots
-- Model/View-style filtering and sorting
-
-## Data Location
-
-Tasks are saved automatically in the Qt application-data directory:
-
-- Windows: `%APPDATA%/DailyTaskPlanner/tasks.json`
-- Linux: `~/.local/share/DailyTaskPlanner/tasks.json`
-- macOS: `~/Library/Application Support/DailyTaskPlanner/tasks.json`
+The code demonstrates classes and encapsulation, `std::vector`, enums, algorithms/input validation, streams and local persistence, and separation of the task model, storage, and terminal interface.

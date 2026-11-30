@@ -2,21 +2,53 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Configure",
-      "type": "shell",
-      "command": "cmake",
-      "args": ["-S", "${workspaceFolder}", "-B", "${workspaceFolder}/build", "-DCMAKE_BUILD_TYPE=Debug"],
-      "problemMatcher": []
-    },
-    {
       "label": "Build",
-      "type": "shell",
-      "command": "cmake",
-      "args": ["--build", "${workspaceFolder}/build", "--config", "Debug"],
-      "dependsOn": "Configure",
-      "dependsOrder": "sequence",
+      "type": "process",
+      "command": "g++",
+      "args": [
+        "-std=c++17", "-g", "-Wall", "-Wextra", "-pedantic",
+        "${workspaceFolder}/src/main.cpp",
+        "${workspaceFolder}/src/MainWindow.cpp",
+        "${workspaceFolder}/src/Task.cpp",
+        "${workspaceFolder}/src/TaskStore.cpp",
+        "-o", "${workspaceFolder}/daily-task-planner"
+      ],
+      "windows": {
+        "args": [
+          "-std=c++17", "-g", "-Wall", "-Wextra", "-pedantic",
+          "${workspaceFolder}/src/main.cpp",
+          "${workspaceFolder}/src/MainWindow.cpp",
+          "${workspaceFolder}/src/Task.cpp",
+          "${workspaceFolder}/src/TaskStore.cpp",
+          "-o", "${workspaceFolder}/daily-task-planner.exe"
+        ]
+      },
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Build (MSVC)",
+      "type": "process",
+      "command": "cl.exe",
+      "args": [
+        "/nologo", "/std:c++17", "/EHsc", "/Zi",
+        "/Fe:${workspaceFolder}\\daily-task-planner.exe",
+        "${workspaceFolder}\\src\\main.cpp",
+        "${workspaceFolder}\\src\\MainWindow.cpp",
+        "${workspaceFolder}\\src\\Task.cpp",
+        "${workspaceFolder}\\src\\TaskStore.cpp"
+      ],
+      "windows": {
+        "args": [
+          "/nologo", "/std:c++17", "/EHsc", "/Zi",
+          "/Fe:${workspaceFolder}\\daily-task-planner.exe",
+          "${workspaceFolder}\\src\\main.cpp",
+          "${workspaceFolder}\\src\\MainWindow.cpp",
+          "${workspaceFolder}\\src\\Task.cpp",
+          "${workspaceFolder}\\src\\TaskStore.cpp"
+        ]
+      },
+      "problemMatcher": ["$msCompile"]
     }
   ]
 }

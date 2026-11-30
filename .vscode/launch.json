@@ -2,25 +2,31 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Build and Debug Daily Task Planner",
+      "name": "Daily Task Planner (GCC / Clang)",
       "type": "cppdbg",
       "request": "launch",
-      "preLaunchTask": "Build",
-      "program": "${workspaceFolder}/build/daily-task-planner",
-      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/daily-task-planner",
+      "windows": {
+        "program": "${workspaceFolder}/daily-task-planner.exe"
+      },
+      "args": [],
       "stopAtEntry": false,
-      "externalConsole": false,
-      "MIMode": "lldb"
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "externalConsole": true,
+      "MIMode": "gdb",
+      "preLaunchTask": "Build"
     },
     {
-      "name": "Build and Debug Daily Task Planner (Windows)",
+      "name": "Daily Task Planner (MSVC - Windows)",
       "type": "cppvsdbg",
       "request": "launch",
-      "preLaunchTask": "Build",
-      "program": "${workspaceFolder}/build/Debug/daily-task-planner.exe",
-      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/daily-task-planner.exe",
+      "args": [],
       "stopAtEntry": false,
-      "externalConsole": false
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Build (MSVC)"
     }
   ]
 }
